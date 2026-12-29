@@ -1,0 +1,19 @@
+# Generated packages and local temporary files
+dist/
+__pycache__/
+*.pyc
+node_modules/
+.DS_Store
+Thumbs.db
+*.log
+.env
+.env.*
+# Never put Foundry world data, backups or user configuration in a public repo
+Data/
+data/
+worlds/
+config/
+backups/
+*.db
+*.sqlite
+*.sqlite3

@@ -1,0 +1,110 @@
+#flesh-massacre-panel{position:fixed;top:82px;right:315px;width:min(470px,calc(100vw - 32px));max-height:calc(100vh - 16px);overflow:auto;z-index:10000;box-sizing:border-box;background:#1f2227;color:#e3e1dc;border:1px solid #6d5952;border-radius:12px;box-shadow:0 12px 40px #000b;padding:15px;font-family:inherit;font-size:13px;line-height:1.4}
+#flesh-massacre-panel h2{color:#f3dec7;font-size:21px;border:0;margin:0 0 8px}
+#flesh-massacre-panel h3{color:#e8c5a7;font-size:15px;margin:12px 0 5px;border-bottom:1px solid #65544a;padding-bottom:4px}
+#flesh-massacre-panel p{margin:5px 0}
+#flesh-massacre-panel .fm-head{display:flex;justify-content:space-between;align-items:center}
+#flesh-massacre-panel .fm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:5px 0}
+#flesh-massacre-panel button{background:#373d45;color:#eee;border:1px solid #69717a;border-radius:5px;padding:4px 8px;cursor:pointer;line-height:1.35;min-height:29px;font-size:12px}
+#flesh-massacre-panel button:hover{background:#4f5761}
+#flesh-massacre-panel button:disabled{opacity:.42;cursor:not-allowed}
+#flesh-massacre-panel button.fm-primary{background:#74483f;border-color:#ad7264}
+#flesh-massacre-panel button.fm-blue{background:#23576c;border-color:#6ebed5}
+#flesh-massacre-panel button.fm-close{min-width:30px}
+#flesh-massacre-panel .fm-cols{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#flesh-massacre-panel .fm-col{border:1px solid #525964;border-radius:6px;padding:8px;background:#282c32}
+#flesh-massacre-panel .fm-col.on{background:#18404f;border-color:#6fcef2}
+#flesh-massacre-panel .fm-stat{background:#2b3038;border:1px solid #4f555e;border-radius:8px;padding:8px;flex:1}
+#flesh-massacre-panel .fm-hp{height:9px;background:#34373e;border-radius:4px;overflow:hidden;margin:5px 0}
+#flesh-massacre-panel .fm-hp span{display:block;background:#b85145;height:100%}
+#flesh-massacre-panel select,#flesh-massacre-panel input{background:#282c32;color:#eee;border:1px solid #747b86;border-radius:4px;padding:4px;min-height:27px}
+#flesh-massacre-panel .fm-small{color:#bbb8ae;font-size:11px}
+#flesh-massacre-panel .fm-warning{color:#ffc185}
+
+#flesh-massacre-panel .fm-head{cursor:grab;user-select:none;touch-action:none;gap:8px;padding-bottom:5px}
+#flesh-massacre-panel .fm-head h2{flex:1;min-width:0;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#flesh-massacre-panel .fm-window-actions{display:flex;flex-shrink:0;gap:4px;align-items:center}
+#flesh-massacre-panel .fm-window-control{min-width:27px;width:27px;height:29px;min-height:29px;padding:1px 5px;font-size:19px;line-height:1;cursor:pointer}
+#flesh-massacre-panel.fm-dragging .fm-head{cursor:grabbing}
+#flesh-massacre-panel.fm-collapsed{width:min(270px,calc(100vw - 16px));padding:6px 9px;overflow:hidden}
+#flesh-massacre-panel.fm-collapsed .fm-head{padding-bottom:0}
+#flesh-massacre-panel.fm-collapsed .fm-head h2{font-size:15px}
+#flesh-massacre-panel .fm-body[hidden],#flesh-massacre-panel.fm-collapsed .fm-body{display:none!important}
+
+/* Universal campaign catalog */
+#flesh-massacre-panel .fm-catalog {
+  display: grid; gap: 5px; padding: 8px; margin-bottom: 8px;
+  background: #222830; border: 1px solid #49515b; border-radius: 5px;
+}
+#flesh-massacre-panel .fm-catalog select { width: 100%; min-width: 0; }
+#flesh-massacre-panel .fm-campaign-progress { color: #b7c8b7; font-size: 11px; }
+#flesh-massacre-panel .fm-arena-title { margin: 4px 0 7px; }
+
+/* Campaign editor: independent floating window; shared motion, separate preferences. */
+#flesh-massacre-panel .fm-editor-link button{width:100%}
+#roguelike-campaign-editor{
+ position:fixed;top:66px;left:40px;width:min(830px,calc(100vw - 32px));max-height:calc(100vh - 16px);
+ z-index:10001;box-sizing:border-box;overflow:auto;background:#20242a;color:#e5e2dc;
+ border:1px solid #6d5952;border-radius:10px;box-shadow:0 12px 40px #000b;padding:12px;
+ font-family:inherit;font-size:13px;line-height:1.4;
+}
+#roguelike-campaign-editor *{box-sizing:border-box}
+#roguelike-campaign-editor .fm-head{display:flex;align-items:center;justify-content:space-between;gap:8px;cursor:grab;user-select:none;touch-action:none;padding:0 0 8px}
+#roguelike-campaign-editor .fm-head h2{flex:1;min-width:0;margin:0;color:#f3dec7;font-size:21px;border:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#roguelike-campaign-editor .ce-window{display:flex;gap:4px;flex-shrink:0}
+#roguelike-campaign-editor .ce-window button{min-width:29px;font-size:18px;padding:0 5px}
+#roguelike-campaign-editor.fm-dragging .fm-head{cursor:grabbing}
+#roguelike-campaign-editor.fm-collapsed{width:min(270px,calc(100vw - 16px));padding:6px 9px;overflow:hidden}
+#roguelike-campaign-editor.fm-collapsed .fm-head{padding-bottom:0}
+#roguelike-campaign-editor.fm-collapsed h2{font-size:15px}
+#roguelike-campaign-editor .fm-body[hidden],#roguelike-campaign-editor.fm-collapsed .fm-body,#roguelike-campaign-editor [hidden]{display:none!important}
+#roguelike-campaign-editor h3{margin:0 0 8px;font-size:15px;color:#edcdb2;border:0}
+#roguelike-campaign-editor p{margin:4px 0}
+#roguelike-campaign-editor button{
+ width:auto;min-height:30px;max-width:100%;margin:0;line-height:1.3;padding:5px 8px;
+ border:1px solid #68717b;border-radius:5px;background:#353c45;color:#e8e5e0;font-size:12px;cursor:pointer;
+}
+#roguelike-campaign-editor button:hover:not(:disabled){background:#48525e}
+#roguelike-campaign-editor button:disabled,#roguelike-campaign-editor fieldset:disabled button{opacity:.55;cursor:not-allowed}
+#roguelike-campaign-editor .ce-primary{background:#754d40;border-color:#ac7966;color:#fff4e8}
+#roguelike-campaign-editor .ce-active{background:#504239;border-color:#bb8f6c;color:#f8dfc7}
+#roguelike-campaign-editor .ce-fieldset{padding:0;margin:0;border:0;min-width:0}
+#roguelike-campaign-editor .ce-nav,#roguelike-campaign-editor .ce-actions,#roguelike-campaign-editor .ce-line{
+ display:flex;gap:6px;align-items:center;flex-wrap:wrap
+}
+#roguelike-campaign-editor .ce-grow{flex:1}
+#roguelike-campaign-editor .ce-nav{padding:8px 0;border-top:1px solid #54483f;border-bottom:1px solid #484e56}
+#roguelike-campaign-editor .ce-runbar{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin:9px 0;padding:8px;border:1px solid #49515b;border-radius:6px;background:#272e35}
+#roguelike-campaign-editor .ce-layout{display:grid;grid-template-columns: minmax(175px, 225px) minmax(0,1fr);gap:10px}
+#roguelike-campaign-editor .ce-sidebar{min-width:0;display:flex;flex-direction:column;gap:7px;padding:8px;background:#292d34;border:1px solid #49515b;border-radius:7px}
+#roguelike-campaign-editor .ce-list{display:flex;flex-direction:column;gap:5px;max-height:440px;overflow:auto}
+#roguelike-campaign-editor .ce-event{display:flex;flex-direction:column;align-items:flex-start;text-align:left;width:100%;gap:3px;padding:8px;min-height:50px}
+#roguelike-campaign-editor .ce-event-name{font-weight:600;overflow-wrap:anywhere}
+#roguelike-campaign-editor .ce-event-meta,#roguelike-campaign-editor .ce-muted{font-size:11px;color:#babcc1;font-weight:400}
+#roguelike-campaign-editor .ce-selected{background:#4b4038;border-color:#be9170}
+#roguelike-campaign-editor .ce-main,#roguelike-campaign-editor .ce-settings{min-width:0;background:#252a31;border:1px solid #4d555e;padding:10px;border-radius:7px}
+#roguelike-campaign-editor .ce-settings{margin-top:10px}
+#roguelike-campaign-editor .ce-line{justify-content:space-between;margin-bottom:6px}
+#roguelike-campaign-editor .ce-line h3{margin:0}
+#roguelike-campaign-editor .ce-form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px 10px}
+#roguelike-campaign-editor .ce-field{display:flex;flex-direction:column;align-items:stretch;gap:3px;min-width:0;margin:0;color:#d9d4cc}
+#roguelike-campaign-editor .ce-field span{font-size:11px;font-weight:600}
+#roguelike-campaign-editor .ce-wide{grid-column:1/-1}
+#roguelike-campaign-editor input:not([type=checkbox]),#roguelike-campaign-editor select,#roguelike-campaign-editor textarea{
+ width:100%;min-width:0;min-height:29px;background:#1f242a;color:#eee;border:1px solid #65707a;border-radius:4px;padding:5px 6px;margin:0;font:inherit;
+}
+#roguelike-campaign-editor textarea{resize:vertical;min-height:48px;line-height:1.4}
+#roguelike-campaign-editor .ce-check{display:flex;align-items:center;gap:5px;font-size:12px;margin:0}
+#roguelike-campaign-editor .ce-check input{width:15px;height:15px;margin:0;flex-shrink:0;accent-color:#c49a77}
+#roguelike-campaign-editor .ce-main>.ce-actions,#roguelike-campaign-editor .ce-settings>.ce-actions{margin-top:9px}
+#roguelike-campaign-editor .ce-preview{border:1px solid #aa8555;background:#3c352b;border-radius:6px;padding:9px;margin-bottom:10px}
+#roguelike-campaign-editor .ce-text{white-space:pre-wrap;overflow-wrap:anywhere}
+#roguelike-campaign-editor .ce-empty{color:#bfc3c7;font-size:12px;margin:6px 0}
+#roguelike-campaign-editor .ce-empty-large{padding:24px 12px;text-align:center}
+#roguelike-campaign-editor .ce-empty-large button{margin:10px 3px 0}
+#roguelike-campaign-editor .ce-footer{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;padding:9px 0 0;color:#e3c9aa;font-size:11px}
+#roguelike-campaign-editor .ce-footer .ce-muted{white-space:nowrap}
+#roguelike-campaign-editor .ce-warning{color:#ffc991}
+@media(max-width:670px){
+ #roguelike-campaign-editor .ce-layout{grid-template-columns:1fr}
+ #roguelike-campaign-editor .ce-list{max-height:145px}
+}
