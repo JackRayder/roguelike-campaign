@@ -2,6 +2,7 @@ import {ID,PATH,flag,flags,gm,notify,getCombat} from "./core/services.mjs";
 import {registerBoss,allBosses,byId,bossForScene,sceneForBoss,sceneForCombat,LEGACY_BOSS_ID} from "./core/registry.mjs";
 import {registerProgress,progress,recordCompletion} from "./core/progression.mjs";
 import {makePanel} from "./core/campaign-panel.mjs";
+import {registerUndead,startUndead,undead} from "./undead/index.mjs";
 import {makeEditor} from "./editor/panel.mjs";
 import {controller as fleshButcher} from "../bosses/flesh-butcher/controller.mjs";
 
@@ -50,10 +51,11 @@ export async function runAction(controller,act,scene,i){
   await recordCompletion(controller,scene);
 }
 const editor=makeEditor();
-const panel=makePanel({runAction,task,openEditor:editor.open});
+const panel=makePanel({runAction,task,openEditor:editor.open,openUndead:undead.openMigration});
 export const open=panel.open;
 Hooks.once("init",()=>{
   registerProgress();
+  registerUndead();
   game.keybindings.register(ID,"panel",{name:"Открыть панель боссов «Ролка-рогалик»",editable:[{key:"KeyM",modifiers:["Control","Shift"]}],restricted:true,onDown:()=>{open();return true;}});
 });
 Hooks.once("ready",()=>{
@@ -61,6 +63,7 @@ Hooks.once("ready",()=>{
   game.modules.get(ID).api={
     open,
     openEditor:editor.open,
+    undead,
     listBosses:()=>allBosses().map(({id,title,arenaName})=>({id,title,arenaName})),
     getProgress:()=>game.user?.isGM?foundry.utils.deepClone(progress()):null,
     createArena:(id=LEGACY_BOSS_ID)=>task(async()=>{
@@ -68,6 +71,7 @@ Hooks.once("ready",()=>{
       await runAction(controller,"create",sceneForBoss(id,canvas?.scene));
     })
   };
+  void startUndead();
   if(gm()){
     if(!game.macros.some(m=>flag(m,"role")==="macro"))Macro.create({name:"Рогалик — Боссы",type:"script",img:PATH+"boss.webp",command:'game.modules.get("flesh-massacre")?.api?.open();',flags:flags("macro")}).catch(console.error);
     task(async()=>{

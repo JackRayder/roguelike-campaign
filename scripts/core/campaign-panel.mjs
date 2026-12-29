@@ -3,7 +3,7 @@ import {allBosses,byId,bossForScene,sceneForBoss} from "./registry.mjs";
 import {progress} from "./progression.mjs";
 import {attachPanelMotion} from "../panel-motion.mjs";
 const statuses={ready:"Готов",active:"В бою",defeated:"Повержен",missing:"Арена не создана"};
-export function makePanel({runAction,task,openEditor}){
+export function makePanel({runAction,task,openEditor,openUndead}){
   let panel=null,motion=null,selected=null;
   const current=()=>byId(selected)??allBosses()[0];
   const sceneFor=controller=>controller&&sceneForBoss(controller.id,canvas?.scene);
@@ -21,7 +21,7 @@ export function makePanel({runAction,task,openEditor}){
     }).join("");
     panel.innerHTML=`<div class="fm-head" title="Перетащите заголовок, чтобы переместить панель"><h2>${minimized&&controller?esc(controller.title):"Ролка-рогалик"}</h2><div class="fm-window-actions"><button data-act="minimize" class="fm-window-control" aria-label="${minimized?"Развернуть панель":"Свернуть панель"}" title="${minimized?"Развернуть":"Свернуть"}" aria-expanded="${!minimized}">${minimized?"▣":"−"}</button><button data-act="close" class="fm-window-control fm-close" title="Закрыть" aria-label="Закрыть">×</button></div></div>
       <div class="fm-body" ${minimized?"hidden":""}>
-      <div class="fm-row fm-editor-link">${btn("editor","Редактор кампании",{cls:"fm-primary"})}</div>
+      <div class="fm-row fm-editor-link">${btn("editor","Редактор кампании",{cls:"fm-primary"})}${btn("undead","Интеграция нежити")}</div>
       <div class="fm-catalog"><label for="fm-boss-select">Босс</label><select id="fm-boss-select">${catalog}</select><div class="fm-campaign-progress">Побеждено: <b>${count}/${list.length}</b>${controller&&completed[controller.id]?.completed?" · Победа записана":""}</div></div>
       ${controller?`<h3 class="fm-arena-title">${esc(controller.arenaName??controller.title)}</h3>
       <div class="fm-row">${btn("create",s?"Проверить / открыть сцену":"Создать арену",{cls:"fm-primary"})}${s?btn("view","Открыть")+(controller.prepareCombat?btn("prepare","Внести героев в бой"):"")+btn("refresh","Синхр."):""}</div>${controller.render(s,btn)}`:"<p>Нет зарегистрированных боссов.</p>"}</div>`;
@@ -44,6 +44,7 @@ export function makePanel({runAction,task,openEditor}){
       const act=button.dataset.act,i=Number(button.dataset.i);
       if(act==="close"){close();return;}
       if(act==="editor"){openEditor?.();return;}
+      if(act==="undead"){openUndead?.();return;}
       if(act==="minimize"){motion.toggle();render();return;}
       const controller=current(),s=sceneFor(controller);
       if(controller)task(()=>runAction(controller,act,s,i));
