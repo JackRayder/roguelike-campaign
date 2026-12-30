@@ -3,6 +3,7 @@ import {registerBoss,allBosses,byId,bossForScene,sceneForBoss,sceneForCombat,LEG
 import {registerProgress,progress,recordCompletion} from "./core/progression.mjs";
 import {makePanel} from "./core/campaign-panel.mjs";
 import {registerUndead,startUndead,undead} from "./undead/index.mjs";
+import {phobia,startPhobia} from "./undead/phobia.mjs";
 import {music,syncMusicLibrary} from "./core/music.mjs";
 import {makeEditor} from "./editor/panel.mjs";
 import {controller as fleshButcher} from "../bosses/flesh-butcher/controller.mjs";
@@ -66,6 +67,7 @@ Hooks.once("ready",()=>{
     openEditor:editor.open,
     undead,
     music,
+    phobia,
     listBosses:()=>allBosses().map(({id,title,arenaName})=>({id,title,arenaName})),
     getProgress:()=>game.user?.isGM?foundry.utils.deepClone(progress()):null,
     createArena:(id=LEGACY_BOSS_ID)=>task(async()=>{
@@ -74,6 +76,7 @@ Hooks.once("ready",()=>{
     })
   };
   void startUndead();
+  startPhobia();
   if(gm()){
     void syncMusicLibrary().catch(error=>{console.error(ID,error);notify("Ролка-рогалик: "+error.message,"error");});
     if(!game.macros.some(m=>flag(m,"role")==="macro"))Macro.create({name:"Рогалик — Боссы",type:"script",img:PATH+"boss.webp",command:'game.modules.get("flesh-massacre")?.api?.open();',flags:flags("macro")}).catch(console.error);

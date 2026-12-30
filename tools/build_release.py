@@ -10,7 +10,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED_ASSETS = ["arena.webp", "boss.webp", "zombie.webp", "warning.webp", "rubble.webp",
-                   *[f"chain-{i}.webp" for i in range(4)], "panel.css", "undead/vow-attack.webp", "undead/vow-attack-holy.webp", "undead/vow-guard.webp"]
+                   *[f"chain-{i}.webp" for i in range(4)], "panel.css", "undead/vow-attack.webp", "undead/vow-attack-holy.webp", "undead/vow-guard.webp", "undead/pyrophobia.webp"]
 
 def required_audio_files():
     """Verify every published audio track against the approved catalog."""
