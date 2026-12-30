@@ -127,3 +127,24 @@ test("approved Pilgrim's Vow Campfire theme is imported on upgrade without affec
   await music.play(rogue.id);
   assert.equal(s.playing,true);
 });
+
+test("approved Zombie Sorcerer Storm Unleashed theme is imported on upgrade without affecting prior tracks", async () => {
+  const f = fixture();
+  const zombie = catalog.tracks.find(t => t.id === "zombie-sorcerer-theme");
+  assert.ok(zombie);
+  assert.equal(zombie.category, "characters");
+  assert.equal(zombie.path, "audio/characters/zombie-sorcerer-from-gutter-to-godhood-storm-unleashed.mp3");
+  const old = {...catalog, tracks: catalog.tracks.filter(t => t.id !== zombie.id)};
+  await syncMusicLibrary(old);
+  const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
+  const existing = p.sounds.slice(); existing[0].volume = 0.39;
+  assert.deepEqual(await music.sync(), {playlists:0, tracks:1});
+  assert.equal(existing[0].volume, 0.39);
+  assert.deepEqual(p.sounds.slice(0,existing.length), existing);
+  assert.deepEqual(await music.sync(), {playlists:0, tracks:0});
+  const s = p.sounds.find(s => s.getFlag(ID,"musicTrackId") === zombie.id);
+  assert.equal(s.path,"modules/" + ID + "/" + zombie.path);
+  assert.equal(s.playing,false);
+  await music.play(zombie.id);
+  assert.equal(s.playing,true);
+});

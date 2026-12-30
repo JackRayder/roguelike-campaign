@@ -41,6 +41,17 @@
       "duration": 120,
       "volume": 0.8,
       "repeat": false
+    },
+    {
+      "id": "zombie-sorcerer-theme",
+      "category": "characters",
+      "title": "Зомби-чародей — Из грязи в боги (Пробуждение бури)",
+      "description": "Личная тема зомби-чародея: восточноевропейские мотивы, одержимость властью и стремление к апофеозу; шорохи, капли, далёкий гром и разразившаяся буря на кульминации.",
+      "path": "audio/characters/zombie-sorcerer-from-gutter-to-godhood-storm-unleashed.mp3",
+      "sha256": "baf3ceca9a8c2e1dd6a075f7294348deff4ee78f5fa964efab759495d8206339",
+      "duration": 120,
+      "volume": 0.8,
+      "repeat": false
     }
   ]
 }
