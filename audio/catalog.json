@@ -15,10 +15,11 @@
       "title": "Абдул Альхазред — Ветры вечности",
       "description": "Личная тема лича-некроманта. Арабские мотивы, ночная пустыня и тихое завывание ветра.",
       "path": "audio/characters/abdul-alhazred-winds-of-eternity-desert-wind.mp3",
-      "sha256": "d28bd5138418ba8715c816097192d277495e9e22694a3632b517ae29f1fb11d4",
-      "duration": 120,
+      "sha256": "b14d2961313c9c844eed1f28d662cd2e1fb03064586ff9a4ea6114d885cfa01b",
+      "duration": 110.5,
       "volume": 0.8,
-      "repeat": false
+      "repeat": true,
+      "repeatRevision": 1
     },
     {
       "id": "vampire-magus-theme",
@@ -26,10 +27,11 @@
       "title": "Вампирша-магус — Вальс алых сумерек",
       "description": "Готический викторианский вальс с эхом одиноких шагов в пустых холлах и холодным эмбиентом (версия Empty Halls).",
       "path": "audio/characters/vampire-magus-waltz-of-crimson-twilight-empty-halls.mp3",
-      "sha256": "eae58cf7db9ca483b59b9dcedece2f772e5ae94ad7b0e60cb22bb8245d96eb61",
-      "duration": 120,
+      "sha256": "6d423474d4942f5d71efc43ee36423538dfc6a075168ccfb16bef246986ba468",
+      "duration": 114.7,
       "volume": 0.8,
-      "repeat": false
+      "repeat": true,
+      "repeatRevision": 1
     },
     {
       "id": "vampire-rogue-theme",
@@ -37,10 +39,11 @@
       "title": "Вампир-плут — Обет паломника (У костра)",
       "description": "Личная тема вампира-плута: святой обет, долгий путь к искуплению и тихое потрескивание костра на ночном привале.",
       "path": "audio/characters/vampire-rogue-the-pilgrims-vow-campfire.mp3",
-      "sha256": "4c9ee3c65c30e74eaeda451d222dcc120d8443a02476eee25fb632041c30f6de",
-      "duration": 120,
+      "sha256": "22c04ac5407999a643ee8c76682943bdac671a9de8fdbe25c857799b1e000d1d",
+      "duration": 113.8,
       "volume": 0.8,
-      "repeat": false
+      "repeat": true,
+      "repeatRevision": 1
     },
     {
       "id": "zombie-sorcerer-theme",
@@ -48,10 +51,11 @@
       "title": "Зомби-чародей — Из грязи в боги (Пробуждение бури)",
       "description": "Личная тема зомби-чародея: восточноевропейские мотивы, одержимость властью и стремление к апофеозу; шорохи, капли, далёкий гром и разразившаяся буря на кульминации.",
       "path": "audio/characters/zombie-sorcerer-from-gutter-to-godhood-storm-unleashed.mp3",
-      "sha256": "baf3ceca9a8c2e1dd6a075f7294348deff4ee78f5fa964efab759495d8206339",
-      "duration": 120,
+      "sha256": "2a5420f16473b9211a14c77690162ba2a30af35e479ed522f8b2eaab24b7bb69",
+      "duration": 109.5,
       "volume": 0.8,
-      "repeat": false
+      "repeat": true,
+      "repeatRevision": 1
     }
   ]
 }

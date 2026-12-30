@@ -19,7 +19,16 @@ function fixture() {
       const p = doc(data); p.sounds = [];
       p.createEmbeddedDocuments = async (type, sounds) => {
         assert.equal(type, "PlaylistSound");
-        p.sounds.push(...sounds.map(doc));
+        for (const sound of sounds) p.sounds.push(doc({...sound, id: "sound-" + p.sounds.length}));
+      };
+      p.updateEmbeddedDocuments = async (type, updates) => {
+        assert.equal(type, "PlaylistSound");
+        for (const {_id, repeat, ...flags} of updates) {
+          const sound = p.sounds.find(s => s.id === _id);
+          assert.ok(sound);
+          sound.repeat = repeat;
+          sound.flags[ID].musicRepeatRevision = flags["flags." + ID + ".musicRepeatRevision"];
+        }
       };
       p.playSound = async s => {s.playing = true; return p;};
       p.stopSound = async s => {s.playing = false; return p;};
@@ -147,4 +156,54 @@ test("approved Zombie Sorcerer Storm Unleashed theme is imported on upgrade with
   assert.equal(s.playing,false);
   await music.play(zombie.id);
   assert.equal(s.playing,true);
+});
+
+test("loop release enables repeat once on original managed tracks, preserves custom settings and assets", async () => {
+  const f = fixture();
+  const old = {...catalog, tracks: catalog.tracks.map(({repeatRevision, ...t}) => ({...t, repeat:false}))};
+  await syncMusicLibrary(old);
+  const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
+  assert.equal(p.sounds.length, 4);
+  const [a,b,c,d] = p.sounds;
+  a.volume = .23;
+  a.name = "Мой Абдул";
+  b.path = "worlds/my-world/custom.mp3";
+  b.volume = .17;
+  const custom = f.doc({id:"custom", name:"Мой трек", path:a.path, repeat:false, playing:false});
+  p.sounds.push(custom);
+  assert.deepEqual(await music.sync(), {playlists:0,tracks:0});
+  assert.equal(p.sounds.length, 5);
+  for (const s of [a,c,d]) {
+    assert.equal(s.repeat,true);
+    assert.equal(s.getFlag(ID,"musicRepeatRevision"),1);
+    assert.equal(s.playing,false);
+  }
+  assert.equal(a.volume,.23);
+  assert.equal(a.name,"Мой Абдул");
+  assert.equal(b.repeat,false);
+  assert.equal(b.path,"worlds/my-world/custom.mp3");
+  assert.equal(b.volume,.17);
+  assert.equal(custom.repeat,false);
+  a.repeat=false;
+  await music.sync();
+  assert.equal(a.repeat,false);
+  assert.equal(c.repeat,true);
+  assert.equal(p.sounds.length,5);
+});
+
+test("new loop tracks have repeat enabled immediately but future manual toggles are respected", async () => {
+  const f = fixture();
+  await music.sync();
+  const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
+  assert.equal(p.sounds.length,4);
+  for (const s of p.sounds) {
+    assert.equal(s.repeat,true);
+    assert.equal(s.getFlag(ID,"musicRepeatRevision"),1);
+    assert.equal(s.playing,false);
+  }
+  p.sounds[1].repeat=false;
+  await music.sync();
+  assert.equal(p.sounds[1].repeat,false);
+  const bad = structuredClone(catalog); bad.tracks[0].repeatRevision=0;
+  assert.throws(() => validateMusicCatalog(bad),/Некорректный трек/);
 });

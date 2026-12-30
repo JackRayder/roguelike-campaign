@@ -25,7 +25,7 @@ export function validateMusicCatalog(catalog) {
         typeof t.title !== "string" || !t.title.trim() ||
         typeof t.path !== "string" || !t.path.startsWith("audio/" + t.category + "/") ||
         !/^audio\/[a-z0-9-]+\/[a-z0-9-]+\.mp3$/.test(t.path) || paths.has(t.path) ||
-        typeof t.repeat !== "boolean" || !Number.isFinite(t.volume) || t.volume < 0 || t.volume > 1 ||
+        typeof t.repeat !== "boolean" || (t.repeatRevision !== undefined && (!Number.isSafeInteger(t.repeatRevision) || t.repeatRevision < 1)) || !Number.isFinite(t.volume) || t.volume < 0 || t.volume > 1 ||
         !Number.isFinite(t.duration) || t.duration <= 0 ||
         !/^[a-f0-9]{64}$/.test(t.sha256 ?? "")) throw Error("Некорректный трек: " + t.id);
     tracks.add(t.id); paths.add(t.path);
@@ -67,6 +67,24 @@ async function provision(catalog) {
       if (!playlist) throw Error("Не удалось создать плейлист: " + category.name);
       result.playlists++;
     }
+    // Apply an explicitly versioned repeat default once, only to module-owned sounds
+    // still using the official asset. Later user changes and custom files stay untouched.
+    const updates = [];
+    for (const t of catalog.tracks.filter(t => t.category === category.id && t.repeatRevision !== undefined)) {
+      for (const sound of playlist.sounds) {
+        if (!managedTrack(sound, t.id) || sound.path !== ROOT + t.path ||
+            (flag(sound, "musicRepeatRevision") ?? 0) >= t.repeatRevision) continue;
+        updates.push({
+          _id: sound.id,
+          repeat: t.repeat,
+          ["flags." + ID + ".musicRepeatRevision"]: t.repeatRevision
+        });
+      }
+    }
+    if (updates.length) {
+      requireGM();
+      await playlist.updateEmbeddedDocuments("PlaylistSound", updates);
+    }
     const missing = catalog.tracks.filter(t => t.category === category.id &&
       !playlist.sounds.some(s => managedTrack(s, t.id) || s.path === ROOT + t.path));
     if (missing.length) {
@@ -79,7 +97,7 @@ async function provision(catalog) {
         volume: t.volume,
         repeat: t.repeat,
         playing: false,
-        flags: flags("musicTrack", {musicTrackId: t.id})
+        flags: flags("musicTrack", {musicTrackId: t.id, ...(t.repeatRevision === undefined ? {} : {musicRepeatRevision: t.repeatRevision})})
       })));
       result.tracks += missing.length;
     }
@@ -88,7 +106,7 @@ async function provision(catalog) {
 }
 
 // Only the active GM provisions playlists; serialise simultaneous sync calls.
-// Never start music, rename or remove world documents, or override user settings during sync.
+// Never start music, rename or remove world documents. Versioned defaults apply once only.
 export function syncMusicLibrary(catalog = null) {
   const job = queue.then(async () => {
     requireGM();
