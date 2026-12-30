@@ -107,3 +107,23 @@ test("existing worlds receive the newly approved vampire theme without duplicate
   await music.play(vampire.id);
   assert.equal(sound.playing, true);
 });
+
+test("approved Pilgrim's Vow Campfire theme is imported on upgrade without affecting prior tracks", async () => {
+  const f = fixture();
+  const rogue = catalog.tracks.find(t => t.id === "vampire-rogue-theme");
+  assert.ok(rogue);
+  assert.equal(rogue.category, "characters");
+  assert.equal(rogue.path, "audio/characters/vampire-rogue-the-pilgrims-vow-campfire.mp3");
+  const old = {...catalog, tracks: catalog.tracks.filter(t => t.id !== rogue.id)};
+  await syncMusicLibrary(old);
+  const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
+  const prior = p.sounds[0]; prior.volume = 0.41;
+  assert.deepEqual(await music.sync(), {playlists:0, tracks:1});
+  assert.equal(prior.volume, 0.41);
+  assert.deepEqual(await music.sync(), {playlists:0, tracks:0});
+  const s = p.sounds.find(s => s.getFlag(ID,"musicTrackId") === rogue.id);
+  assert.equal(s.path,"modules/" + ID + "/" + rogue.path);
+  assert.equal(s.playing,false);
+  await music.play(rogue.id);
+  assert.equal(s.playing,true);
+});

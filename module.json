@@ -2,7 +2,7 @@
   "id": "flesh-massacre",
   "title": "Ролка-рогалик: Менеджер кампании",
   "description": "Общая система боссов PF2e, редактор кампании, случайные события и автоматизация некроэнергии, способностей нежити и Некрономикона. Музыкальная библиотека кампании.",
-  "version": "2.4.1",
+  "version": "2.4.2",
   "compatibility": {
     "minimum": "13",
     "maximum": "14"
@@ -28,5 +28,5 @@
   ],
   "url": "https://github.com/JackRayder/roguelike-campaign",
   "manifest": "https://github.com/JackRayder/roguelike-campaign/releases/latest/download/module.json",
-  "download": "https://github.com/JackRayder/roguelike-campaign/releases/download/v2.4.1/flesh-massacre.zip"
+  "download": "https://github.com/JackRayder/roguelike-campaign/releases/download/v2.4.2/flesh-massacre.zip"
 }
