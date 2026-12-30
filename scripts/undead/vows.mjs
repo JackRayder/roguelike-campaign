@@ -5,14 +5,43 @@ import {macroCommand} from "./migration.mjs";
 // A vow is a timed PF2e effect; progress lives in its flag, not its editable badge.
 export const VOW_COST=20, VOW_ROUNDS=3, VOW_GOAL=2;
 export const VOWS=Object.freeze({
-  vowAttack:{name:"Обет воздаяния",img:"icons/svg/sword.svg",
+  vowAttack:{name:"Обет воздаяния",img:`modules/${ID}/assets/undead/vow-attack.webp`,oldImg:"icons/svg/sword.svg",
     rules:"Две успешные скрытые атаки за три раунда. Вторая наносит дополнительно 2d6 духовного урона; при критическом попадании этот урон удваивается."},
-  vowGuard:{name:"Обет стойкости",img:"icons/svg/shield.svg",
+  vowGuard:{name:"Обет стойкости",img:`modules/${ID}/assets/undead/vow-guard.webp`,oldImg:"icons/svg/shield.svg",
     rules:"Два промаха (включая критические) атак противников по вам за три раунда. Награда: 2d6 + уровень временных ОЗ до окончания боя."}
 });
 const KEY="necroPilgrimVow", REWARD="necroPilgrimReward";
 const stateOf=i=>i?.getFlag?.("world",KEY);
 const rewardOf=i=>i?.getFlag?.("world",REWARD);
+// Preserve custom art; upgrade only missing icons and the previous built-in defaults.
+const vowIcon=(kind,img)=>!img||img===VOWS[kind].oldImg?VOWS[kind].img:img;
+function managedVowKind(i){
+  if(i.type==="effect"){
+    if(rewardOf(i))return "vowGuard";
+    return stateOf(i)?.kind;
+  }
+  if(["action","feat"].includes(i.type))return i.getFlag?.(ID,"vowAbility");
+}
+export async function migrateVowIcons(actors,macros=game.macros??[]){
+  for(const m of macros){
+    const kind=m.getFlag?.(ID,"vowMacro");
+    if(Object.hasOwn(VOWS,kind)){
+      const img=vowIcon(kind,m.img);
+      if(img!==m.img)await m.update({img});
+    }
+  }
+  for(const a of actors){
+    const updates=[];
+    for(const i of a.items??[]){
+      const kind=managedVowKind(i);
+      if(Object.hasOwn(VOWS,kind)){
+        const img=vowIcon(kind,i.img);
+        if(img!==i.img)updates.push({_id:i.id,img});
+      }
+    }
+    if(updates.length)await a.updateEmbeddedDocuments("Item",updates);
+  }
+}
 export const vowEffect=a=>a?.items?.find(i=>i.type==="effect"&&stateOf(i));
 const actorLevel=a=>Math.max(0,Number(a.level??a.system?.details?.level?.value)||0);
 const ownAbility=(a,kind)=>a?.items?.find(i=>["action","feat"].includes(i.type)&&i.name.trim()===VOWS[kind]?.name);
@@ -84,7 +113,7 @@ function stateFor(t,c,kind,request){
     progress:0,pending:null,seen:[],request};
 }
 function sourceEffect(kind,st,img,level){
-  return {name:VOWS[kind].name+" 0/"+VOW_GOAL,type:"effect",img:img||VOWS[kind].img,
+  return {name:VOWS[kind].name+" 0/"+VOW_GOAL,type:"effect",img:vowIcon(kind,img),
     system:{description:{value:"<p>"+esc(VOWS[kind].rules)+"</p><p>До завершения обета питание и получение некроэнергии запрещены.</p>"},
       duration:{value:-1,unit:"unlimited",expiry:null,sustained:false},tokenIcon:{show:true},
       badge:{type:"counter",value:0,min:0,max:VOW_GOAL},rules:[],level:{value:level},traits:{value:[]}},
@@ -105,7 +134,7 @@ function rewardSource(a,st,n){
   // Track creation order across multiple blessings in the same encounter, even
   // when the next TempHP update arrives late or several grants occur in one tick.
   const issuedAt=Math.max(Date.now(),...a.items.filter(x=>rewardOf(x)).map(x=>(Number(rewardOf(x).issuedAt)||0)+1));
-  return {name:"Обет стойкости — благословение",type:"effect",img:ownAbility(a,"vowGuard")?.img||VOWS.vowGuard.img,
+  return {name:"Обет стойкости — благословение",type:"effect",img:vowIcon("vowGuard",ownAbility(a,"vowGuard")?.img),
     system:{description:{value:"<p>Временные ОЗ от исполненного обета. Остаток исчезает при завершении боя.</p>"},
       duration:{value:-1,unit:"unlimited",expiry:null,sustained:false},tokenIcon:{show:true},
       rules:[{key:"TempHP",value:n,events:{onCreate:true,onTurnStart:false}}],level:{value:actorLevel(a)},traits:{value:[]}},
@@ -127,7 +156,7 @@ export async function activateVow(kind,actorHint){
     whisper:[gm.id],flags:{world:{necroVowRequest:{kind,caster:t.document.uuid}}}});
 }
 
-// Explicit GM grant. No automatic changes to other vampires, existing macros, resources or unlocked abilities.
+// Explicit GM grant. Do not grant other vampires or overwrite existing custom code, art or resources.
 export async function installVows(actorHint){
   if(!game.user.isGM)return ui.notifications.warn("Выдача обетов доступна только GM.");
   const a=actorHint??canvas.tokens.controlled[0]?.actor;
@@ -140,13 +169,19 @@ export async function installVows(actorHint){
     else{
       if(macro.command!==command)throw Error("Изменён макрос "+macro.name+". Не заменяю пользовательский код.");
       const next={...macro.ownership};for(const [k,v] of Object.entries(ownership))if(k!=="default")next[k]=Math.max(next[k]??0,v);
-      await macro.update({ownership:next});
+      const img=vowIcon(kind,macro.img);
+      await macro.update({ownership:next,...(img!==macro.img?{img}:{})});
     }
-    if(!ownAbility(a,kind))await a.createEmbeddedDocuments("Item",[{
+    const existing=ownAbility(a,kind);
+    if(!existing)await a.createEmbeddedDocuments("Item",[{
       name:v.name,type:"action",img:v.img,
       system:{actionType:{value:"action"},actions:{value:1},description:{value:"<p>"+esc(v.rules)+"</p><p>20 некроэнергии. Только в свой ход. Нельзя питаться во время обета; при неудаче энергия не возвращается.</p><p>@UUID["+macro.uuid+"]{Принести обет}</p>"},
         traits:{value:[]},rules:[]},flags:{[ID]:{vowAbility:kind}}
     }]);
+    else{
+      const img=vowIcon(kind,existing.img);
+      if(img!==existing.img)await existing.update({img});
+    }
   }
   ui.notifications.info("Обеты выданы: "+a.name+". Макросы доступны в панели макросов.");
 }
@@ -281,5 +316,8 @@ export function startVows({on,enqueue,active,energy,setEnergy,canSpend,dead,dama
     on(e,()=>{if(active())task(cleanup);});
   on("updateActor",a=>{if(active()&&(vowEffect(a)||a?.items?.some(rewardOf)))task(()=>cleanup([a]));});
   on("updateActorDelta",d=>{const a=d.parent?.actor;if(active()&&(vowEffect(a)||a?.items?.some(rewardOf)))task(()=>cleanup([a]));});
-  if(active())task(cleanup);
+  if(active()){
+    task(()=>migrateVowIcons(allActors()));
+    task(cleanup);
+  }
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {VOWS,VOW_COST,activeVow,vowEffect,vowLive,matchDamage,hasSneakDamage,attackFormula,startVows,installVows} from "../scripts/undead/vows.mjs";
+import {VOWS,VOW_COST,activeVow,vowEffect,vowLive,matchDamage,hasSneakDamage,attackFormula,startVows,installVows,migrateVowIcons} from "../scripts/undead/vows.mjs";
 
 const collection=(list=[])=>Object.assign(list,{get(id){return this.find(x=>x.id===id);}});
 const makeActor=(name,type,alliance)=>({
@@ -10,12 +10,14 @@ const makeActor=(name,type,alliance)=>({
   getResource(){return {value:this.ne};},getFlag(){return undefined;},
   async update(changes){for(const [k,v] of Object.entries(changes))if(k==="system.attributes.hp.temp")this.system.attributes.hp.temp=v;},
   async deleteEmbeddedDocuments(_,ids){for(const id of ids){const i=this.items.get(id);if(i)await i.delete();}},
+  async updateEmbeddedDocuments(_,updates){for(const {_id,...rest} of updates)await this.items.get(_id).update(rest);},
   async createEmbeddedDocuments(_,sources){
     return sources.map(data=>{
       const a=this, i={...structuredClone(data),id:"i"+(++serial),uuid:this.uuid+".Item.i"+serial,
         getFlag(scope,key){return this.flags?.[scope]?.[key];},
         async update(changes){
           for(const [k,v] of Object.entries(changes)){if(k==="name")this.name=v;
+            else if(k==="img")this.img=v;
             else if(k==="system.badge.value")this.system.badge.value=v;
             else if(k==="flags.world.necroPilgrimVow")this.flags.world.necroPilgrimVow=v;}
         },
@@ -125,6 +127,16 @@ test("GM grant only creates two items on selected actor, grants owner observer m
   assert.equal(game.macros.length,2);assert.equal(x.a.items.filter(i=>i.type==="action").length,2);
   assert.equal(x.ally.items.length,0);assert.ok(game.macros.every(m=>m.ownership.p===2&&m.ownership.default===0));
   assert.ok(game.macros.every(m=>m.command.includes("api.run(")));
+  const attack=x.a.items.find(i=>i.name===VOWS.vowAttack.name);
+  const guard=x.a.items.find(i=>i.name===VOWS.vowGuard.name);
+  const attackMacro=game.macros.find(m=>m.name===attack.name), guardMacro=game.macros.find(m=>m.name===guard.name);
+  assert.equal(attack.img,VOWS.vowAttack.img);assert.equal(guard.img,VOWS.vowGuard.img);
+  attack.img=VOWS.vowAttack.oldImg;attackMacro.img=VOWS.vowAttack.oldImg;
+  guard.img="custom/guard.webp";guardMacro.img="custom/guard-macro.webp";
+  await installVows(x.a);
+  assert.equal(attack.img,VOWS.vowAttack.img);assert.equal(attackMacro.img,VOWS.vowAttack.img);
+  assert.equal(guard.img,"custom/guard.webp");assert.equal(guardMacro.img,"custom/guard-macro.webp");
+  assert.equal(game.macros.length,2);assert.equal(x.a.items.filter(i=>i.type==="action").length,2);
 });
 test("guard completes even if PF2e's native TempHP update is delayed past effect creation",async()=>{
   const x=setup();
@@ -201,4 +213,35 @@ test("a delayed second blessing is not removed while the actor still reports the
   await x.event("updateActor",x.a);
   assert.equal(x.a.system.attributes.hp.temp,11);
   assert.equal(x.a.items.filter(i=>i.getFlag("world","necroPilgrimReward")).length,1);
+});
+
+test("icon migration updates only module-managed defaults, preserves state and custom art",async()=>{
+  const x=setup();
+  await x.req("vowGuard");
+  const vow=vowEffect(x.a);
+  assert.equal(vow.img,VOWS.vowGuard.img);
+  const st=structuredClone(x.st());
+  vow.img=VOWS.vowGuard.oldImg;
+  const [attack,guard,unrelated,blessing]=await x.ally.createEmbeddedDocuments("Item",[
+    {name:VOWS.vowAttack.name,type:"action",img:VOWS.vowAttack.oldImg,flags:{"flesh-massacre":{vowAbility:"vowAttack"}}},
+    {name:VOWS.vowGuard.name,type:"feat",img:"custom/guard.webp",flags:{"flesh-massacre":{vowAbility:"vowGuard"}}},
+    {name:"Unrelated",type:"action",img:VOWS.vowAttack.oldImg},
+    {name:"Обет стойкости — благословение",type:"effect",img:VOWS.vowGuard.oldImg,system:{rules:[{key:"TempHP",value:8}]},flags:{world:{necroPilgrimReward:{combat:x.c.id}}}}
+  ]);
+  const oldMacro={img:VOWS.vowAttack.oldImg,getFlag:()=>"vowAttack",async update(d){Object.assign(this,d);}};
+  const customMacro={img:"custom/macro.webp",getFlag:()=>"vowGuard",async update(d){Object.assign(this,d);}};
+  await migrateVowIcons([x.a,x.ally],[oldMacro,customMacro]);
+  await migrateVowIcons([x.a,x.ally],[oldMacro,customMacro]);
+  assert.equal(vow.img,VOWS.vowGuard.img);assert.deepEqual(x.st(),st);assert.equal(x.a.ne,80);
+  assert.equal(attack.img,VOWS.vowAttack.img);assert.equal(guard.img,"custom/guard.webp");
+  assert.equal(unrelated.img,VOWS.vowAttack.oldImg);assert.equal(blessing.img,VOWS.vowGuard.img);
+  assert.equal(x.ally.items.length,4);assert.equal(x.ally.system.attributes.hp.temp,8);
+  assert.equal(oldMacro.img,VOWS.vowAttack.img);assert.equal(customMacro.img,"custom/macro.webp");
+});
+test("active vows and blessings use the new icon even before old ability art is migrated",async()=>{
+  const x=setup();
+  x.a.items.find(i=>i.name===VOWS.vowGuard.name).img=VOWS.vowGuard.oldImg;
+  await x.req("vowGuard");assert.equal(vowEffect(x.a).img,VOWS.vowGuard.img);
+  await x.emit(x.check(x.t,x.s,"failure"));await x.emit(x.check(x.t,x.s,"failure"));
+  assert.equal(x.a.items.find(i=>i.getFlag("world","necroPilgrimReward")).img,VOWS.vowGuard.img);
 });

@@ -9,7 +9,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 REQUIRED_ASSETS = ["arena.webp", "boss.webp", "zombie.webp", "warning.webp", "rubble.webp",
-                   *[f"chain-{i}.webp" for i in range(4)], "panel.css"]
+                   *[f"chain-{i}.webp" for i in range(4)], "panel.css", "undead/vow-attack.webp", "undead/vow-guard.webp"]
 
 def build(out: Path, repo: str, tag: str | None = None):
     if not re.fullmatch(r"[a-zA-Z0-9_.-]+/[a-zA-Z0-9_.-]+", repo):
