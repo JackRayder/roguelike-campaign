@@ -131,7 +131,7 @@ test("GM grant only creates two items on selected actor, grants owner observer m
   const guard=x.a.items.find(i=>i.name===VOWS.vowGuard.name);
   const attackMacro=game.macros.find(m=>m.name===attack.name), guardMacro=game.macros.find(m=>m.name===guard.name);
   assert.equal(attack.img,VOWS.vowAttack.img);assert.equal(guard.img,VOWS.vowGuard.img);
-  attack.img=VOWS.vowAttack.oldImg;attackMacro.img=VOWS.vowAttack.oldImg;
+  attack.img=VOWS.vowAttack.previousImg;attackMacro.img=VOWS.vowAttack.previousImg;
   guard.img="custom/guard.webp";guardMacro.img="custom/guard-macro.webp";
   await installVows(x.a);
   assert.equal(attack.img,VOWS.vowAttack.img);assert.equal(attackMacro.img,VOWS.vowAttack.img);
@@ -223,12 +223,12 @@ test("icon migration updates only module-managed defaults, preserves state and c
   const st=structuredClone(x.st());
   vow.img=VOWS.vowGuard.oldImg;
   const [attack,guard,unrelated,blessing]=await x.ally.createEmbeddedDocuments("Item",[
-    {name:VOWS.vowAttack.name,type:"action",img:VOWS.vowAttack.oldImg,flags:{"flesh-massacre":{vowAbility:"vowAttack"}}},
+    {name:VOWS.vowAttack.name,type:"action",img:VOWS.vowAttack.previousImg,flags:{"flesh-massacre":{vowAbility:"vowAttack"}}},
     {name:VOWS.vowGuard.name,type:"feat",img:"custom/guard.webp",flags:{"flesh-massacre":{vowAbility:"vowGuard"}}},
     {name:"Unrelated",type:"action",img:VOWS.vowAttack.oldImg},
     {name:"Обет стойкости — благословение",type:"effect",img:VOWS.vowGuard.oldImg,system:{rules:[{key:"TempHP",value:8}]},flags:{world:{necroPilgrimReward:{combat:x.c.id}}}}
   ]);
-  const oldMacro={img:VOWS.vowAttack.oldImg,getFlag:()=>"vowAttack",async update(d){Object.assign(this,d);}};
+  const oldMacro={img:VOWS.vowAttack.previousImg,getFlag:()=>"vowAttack",async update(d){Object.assign(this,d);}};
   const customMacro={img:"custom/macro.webp",getFlag:()=>"vowGuard",async update(d){Object.assign(this,d);}};
   await migrateVowIcons([x.a,x.ally],[oldMacro,customMacro]);
   await migrateVowIcons([x.a,x.ally],[oldMacro,customMacro]);
@@ -244,4 +244,17 @@ test("active vows and blessings use the new icon even before old ability art is 
   await x.req("vowGuard");assert.equal(vowEffect(x.a).img,VOWS.vowGuard.img);
   await x.emit(x.check(x.t,x.s,"failure"));await x.emit(x.check(x.t,x.s,"failure"));
   assert.equal(x.a.items.find(i=>i.getFlag("world","necroPilgrimReward")).img,VOWS.vowGuard.img);
+});
+
+test("v2.3.2 artwork is upgraded to the most recent holy dagger on active vows",async()=>{
+  const x=setup();
+  x.a.items.find(i=>i.name===VOWS.vowAttack.name).img=VOWS.vowAttack.previousImg;
+  await x.req("vowAttack");
+  const vow=vowEffect(x.a);
+  assert.equal(vow.img,VOWS.vowAttack.img);
+  vow.img=VOWS.vowAttack.previousImg;
+  const st=structuredClone(x.st());
+  await migrateVowIcons([x.a],[]);
+  assert.equal(vow.img,VOWS.vowAttack.img);
+  assert.deepEqual(x.st(),st);assert.equal(x.a.ne,80);
 });

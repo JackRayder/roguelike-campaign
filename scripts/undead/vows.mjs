@@ -5,7 +5,7 @@ import {macroCommand} from "./migration.mjs";
 // A vow is a timed PF2e effect; progress lives in its flag, not its editable badge.
 export const VOW_COST=20, VOW_ROUNDS=3, VOW_GOAL=2;
 export const VOWS=Object.freeze({
-  vowAttack:{name:"Обет воздаяния",img:`modules/${ID}/assets/undead/vow-attack.webp`,oldImg:"icons/svg/sword.svg",
+  vowAttack:{name:"Обет воздаяния",img:`modules/${ID}/assets/undead/vow-attack-holy.webp`,oldImg:"icons/svg/sword.svg",previousImg:`modules/${ID}/assets/undead/vow-attack.webp`,
     rules:"Две успешные скрытые атаки за три раунда. Вторая наносит дополнительно 2d6 духовного урона; при критическом попадании этот урон удваивается."},
   vowGuard:{name:"Обет стойкости",img:`modules/${ID}/assets/undead/vow-guard.webp`,oldImg:"icons/svg/shield.svg",
     rules:"Два промаха (включая критические) атак противников по вам за три раунда. Награда: 2d6 + уровень временных ОЗ до окончания боя."}
@@ -13,8 +13,8 @@ export const VOWS=Object.freeze({
 const KEY="necroPilgrimVow", REWARD="necroPilgrimReward";
 const stateOf=i=>i?.getFlag?.("world",KEY);
 const rewardOf=i=>i?.getFlag?.("world",REWARD);
-// Preserve custom art; upgrade only missing icons and the previous built-in defaults.
-const vowIcon=(kind,img)=>!img||img===VOWS[kind].oldImg?VOWS[kind].img:img;
+// Preserve custom art; upgrade only missing icons and previous module defaults.
+const vowIcon=(kind,img)=>!img||img===VOWS[kind].oldImg||img===VOWS[kind].previousImg?VOWS[kind].img:img;
 function managedVowKind(i){
   if(i.type==="effect"){
     if(rewardOf(i))return "vowGuard";
