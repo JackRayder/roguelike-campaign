@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    {"id": "characters", "name": "Персонажи", "channel": "music"},
+    {"id": "bosses", "name": "Боссы", "channel": "music"},
+    {"id": "combat", "name": "Боевые композиции", "channel": "music"},
+    {"id": "ambience", "name": "Атмосфера и локации", "channel": "environment"},
+    {"id": "events", "name": "Сюжетные события", "channel": "music"},
+    {"id": "sfx", "name": "Звуковые эффекты", "channel": "environment"}
+  ],
+  "tracks": [
+    {
+      "id": "abdul-alhazred-theme",
+      "category": "characters",
+      "title": "Абдул Альхазред — Ветры вечности",
+      "description": "Личная тема лича-некроманта. Арабские мотивы, ночная пустыня и тихое завывание ветра.",
+      "path": "audio/characters/abdul-alhazred-winds-of-eternity-desert-wind.mp3",
+      "sha256": "d28bd5138418ba8715c816097192d277495e9e22694a3632b517ae29f1fb11d4",
+      "duration": 120,
+      "volume": 0.8,
+      "repeat": false
+    }
+  ]
+}

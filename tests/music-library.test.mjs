@@ -1,0 +1,88 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import {createHash} from "node:crypto";
+import {ID} from "../scripts/core/services.mjs";
+import {music, syncMusicLibrary, validateMusicCatalog} from "../scripts/core/music.mjs";
+
+const catalog = JSON.parse(readFileSync(new URL("../audio/catalog.json", import.meta.url), "utf8"));
+const theme = catalog.tracks[0];
+function fixture() {
+  const gm = {id: "gm", isGM: true};
+  const users = [gm]; users.activeGM = gm;
+  const playlists = [];
+  const doc = data => ({...structuredClone(data), getFlag(scope,key) { return this.flags?.[scope]?.[key]; }});
+  globalThis.game = {user: gm, users, playlists};
+  globalThis.CONST = {PLAYLIST_MODES: {DISABLED: -1}};
+  globalThis.CONFIG = {Playlist: {documentClass: {
+    async create(data) {
+      const p = doc(data); p.sounds = [];
+      p.createEmbeddedDocuments = async (type, sounds) => {
+        assert.equal(type, "PlaylistSound");
+        p.sounds.push(...sounds.map(doc));
+      };
+      p.playSound = async s => {s.playing = true; return p;};
+      p.stopSound = async s => {s.playing = false; return p;};
+      playlists.push(p);
+      return p;
+    }
+  }}};
+  globalThis.fetch = async (url) => {
+    assert.equal(url, "modules/" + ID + "/audio/catalog.json");
+    return {ok: true, json: async () => structuredClone(catalog)};
+  };
+  return {playlists, gm, users, doc};
+}
+
+test("catalog validates and approved audio matches SHA-256", () => {
+  assert.equal(validateMusicCatalog(catalog).categories.length, 6);
+  assert.equal(theme.id, "abdul-alhazred-theme");
+  for (const track of catalog.tracks) {
+    const file = readFileSync(new URL("../" + track.path, import.meta.url));
+    assert.equal(createHash("sha256").update(file).digest("hex"), track.sha256);
+  }
+  const bad = structuredClone(catalog); bad.tracks[0].path = "audio/characters/../test.mp3";
+  assert.throws(() => validateMusicCatalog(bad), /Некорректный трек/);
+  const dup = structuredClone(catalog); dup.tracks.push({...dup.tracks[0]});
+  assert.throws(() => validateMusicCatalog(dup), /Некорректный трек/);
+});
+
+test("GM auto sync creates six manual playlists, never plays or duplicates, preserves custom settings", async () => {
+  const f = fixture();
+  f.playlists.push(f.doc({name:"Рогалик — Персонажи", sounds:[]}));
+  const [first, second] = await Promise.all([syncMusicLibrary(), syncMusicLibrary()]);
+  assert.deepEqual(first, {playlists:6, tracks:1});
+  assert.deepEqual(second, {playlists:0, tracks:0});
+  assert.equal(f.playlists.length, 7);
+  const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
+  assert.equal(p.mode, -1);
+  assert.equal(p.sounds[0].path, "modules/" + ID + "/" + theme.path);
+  assert.equal(p.sounds[0].playing, false);
+  p.name="Мои герои"; p.sounds[0].volume=0.25; p.sounds[0].name="Мой Абдул";
+  await music.sync();
+  assert.equal(p.name,"Мои герои"); assert.equal(p.sounds[0].volume,0.25); assert.equal(p.sounds[0].name,"Мой Абдул");
+  game.user={id:"player",isGM:false};
+  await assert.rejects(music.sync(), /активному GM/);
+  await assert.rejects(music.play(theme.id), /активному GM/);
+  game.user={id:"gm2",isGM:true};
+  await assert.rejects(music.sync(), /активному GM/);
+  game.user=f.gm;
+  assert.deepEqual(await music.sync(),{playlists:0,tracks:0});
+});
+
+test("playback is explicit, transition preserves user audio and environment", async () => {
+  const f=fixture();
+  await music.sync();
+  const p=f.playlists.find(p=>p.getFlag(ID,"musicCategory")==="characters"), a=p.sounds[0];
+  const combat=f.playlists.find(p=>p.getFlag(ID,"musicCategory")==="combat");
+  const env=f.playlists.find(p=>p.getFlag(ID,"musicCategory")==="ambience");
+  const other=f.doc({playing:true,flags:{[ID]:{role:"musicTrack",musicTrackId:"old"}}});
+  const ambient=f.doc({playing:true,flags:{[ID]:{role:"musicTrack",musicTrackId:"wind"}}});
+  const custom=f.doc({playing:true}); combat.sounds.push(other,custom); env.sounds.push(ambient);
+  await music.play(theme.id); assert.equal(a.playing,true);
+  await music.stop(theme.id); assert.equal(a.playing,false);
+  await music.switchTo(theme.id);
+  assert.equal(a.playing,true); assert.equal(other.playing,false);
+  assert.equal(ambient.playing,true); assert.equal(custom.playing,true);
+  await assert.rejects(music.play("unknown"),/Неизвестный музыкальный трек/);
+});
