@@ -39,7 +39,7 @@ export function vowLive(st,c){
 }
 export function activeVow(a){
   const i=vowEffect(a), st=stateOf(i);
-  return st&&vowLive(st,combatById(st.combat))?i:null;
+  return st&&st.progress<VOW_GOAL&&vowLive(st,combatById(st.combat))?i:null;
 }
 export function degreeOf(x){
   const d=String(x).replace(/[-_ ]/g,"").toLowerCase();
@@ -102,11 +102,14 @@ export function matchDamage(st,{target,item,degree}){
 export const attackFormula=(critical,doubleDice=false)=>critical
   ?doubleDice?"{4d6[spirit]}":"{(2 * (2d6))[spirit]}" : "{2d6[spirit]}";
 function rewardSource(a,st,n){
+  // Track creation order across multiple blessings in the same encounter, even
+  // when the next TempHP update arrives late or several grants occur in one tick.
+  const issuedAt=Math.max(Date.now(),...a.items.filter(x=>rewardOf(x)).map(x=>(Number(rewardOf(x).issuedAt)||0)+1));
   return {name:"Обет стойкости — благословение",type:"effect",img:ownAbility(a,"vowGuard")?.img||VOWS.vowGuard.img,
     system:{description:{value:"<p>Временные ОЗ от исполненного обета. Остаток исчезает при завершении боя.</p>"},
       duration:{value:-1,unit:"unlimited",expiry:null,sustained:false},tokenIcon:{show:true},
       rules:[{key:"TempHP",value:n,events:{onCreate:true,onTurnStart:false}}],level:{value:actorLevel(a)},traits:{value:[]}},
-    flags:{world:{[REWARD]:{combat:st.combat,token:st.token}}}};
+    flags:{world:{[REWARD]:{combat:st.combat,token:st.token,request:st.request,issuedAt}}}};
 }
 
 export async function activateVow(kind,actorHint){
@@ -170,20 +173,25 @@ export function startVows({on,enqueue,active,energy,setEnergy,canSpend,dead,dama
     }
     await send(a,VOWS[kind].name+": обет принят, −"+VOW_COST+" некроэнергии. Прогресс 0/"+VOW_GOAL+".");
   }
+  // Creating an embedded effect can rebuild a synthetic actor; delete by ID on the
+  // current actor, rather than holding an outdated Item document across updates.
+  async function removeVow(a,i){
+    if(a?.items?.get(i.id))await a.deleteEmbeddedDocuments("Item",[i.id]);
+  }
   async function finishGuard(t,i,st){
     const a=t.actor, roll=await new Roll("2d6+"+actorLevel(a)).evaluate(), old=Number(a.system.attributes.hp.temp)||0;
-    const value=Math.max(old,roll.total);
-    // Temporary HP never stack. A marker allows the remaining grant to expire at combat end.
-    if(value>old){
-      const existing=a.items.filter(x=>rewardOf(x));
-      // Native TempHP rule records its source and respects other temporary-HP sources.
-      await a.createEmbeddedDocuments("Item",[rewardSource(a,st,value)]);
-      if(Number(a.system.attributes.hp.temp)!==value)throw Error("PF2e не выдала временные ОЗ от обета.");
-      for(const effect of existing)await effect.delete();
+    // TempHP handles non-stacking and updates actor HP via its onCreate rule.
+    // In v14 the prepared HP may still be stale when createEmbeddedDocuments resolves.
+    // Once creation succeeds, do not compare that transient value or issue a second grant.
+    if(roll.total>old){
+      const created=await a.createEmbeddedDocuments("Item",[rewardSource(a,st,roll.total)]);
+      if(!created?.length)throw Error("Не удалось создать благословение Обета стойкости.");
     }
-    await i.delete();
-    await show(roll,a,VOWS[st.kind].name+" — временные ОЗ");
-    await send(a,VOWS[st.kind].name+": исполнен. Временные ОЗ: "+value+".");
+    await removeVow(t.actor,i);
+    await show(roll,t.actor,VOWS[st.kind].name+" — временные ОЗ");
+    await send(t.actor,VOWS[st.kind].name+": исполнен. "+(roll.total>old
+      ?"Благословение: "+roll.total+" временных ОЗ (не складываются)."
+      :"Сохранены имеющиеся временные ОЗ: "+old+"."));
   }
   async function finishAttack(s,t,i,st,d){
     const a=s.actor;
@@ -235,13 +243,25 @@ export function startVows({on,enqueue,active,energy,setEnergy,canSpend,dead,dama
     for(const a of actors){
       if(!a)continue;
       const i=vowEffect(a),st=stateOf(i);
-      if(st&&(!vowLive(st,combatById(st.combat))||dead(a))){
-        await i.delete();await send(a,VOWS[st.kind]?.name+": обет завершён без награды.");
+      if(st&&st.progress>=VOW_GOAL){
+        // Recovery for a 2/2 marker left behind by a failed finalization in 2.3.0.
+        // Never roll or apply the reward again; it may already have been granted.
+        await removeVow(a,i);
+        await send(a,VOWS[st.kind]?.name+": завершённый статус снят. Награда повторно не начисляется.");
+      }else if(st&&(!vowLive(st,combatById(st.combat))||dead(a))){
+        await removeVow(a,i);await send(a,VOWS[st.kind]?.name+": обет завершён без награды.");
       }
-      for(const effect of a.items.filter(x=>rewardOf(x))){
+      const rewards=a.items.filter(x=>rewardOf(x));
+      const hp=a.system.attributes.hp, raw=a._source?.system?.attributes?.hp;
+      const tempSource=hp?.tempSource??hp?.tempsource??raw?.tempSource??raw?.tempsource;
+      const current=rewards.find(x=>x.id===tempSource);
+      for(const effect of rewards){
         const r=rewardOf(effect), c=combatById(r.combat);
-        if(c?.started&&!dead(a))continue;
-        // The native TempHP rule clears only its own grant on deletion.
+        const older=current&&current.id!==effect.id&&(Number(rewardOf(current).issuedAt)||0)>(Number(r.issuedAt)||0);
+        if(c?.started&&!dead(a)&&!older)continue;
+        // Remove older blessings only after a newer TempHP source is confirmed.
+        // Never delete a newly created blessing while the source still points
+        // at a previous one. At combat end the native rule clears only its own grant.
         await effect.delete();
       }
     }

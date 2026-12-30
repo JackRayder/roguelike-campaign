@@ -9,6 +9,7 @@ const makeActor=(name,type,alliance)=>({
   testUserPermission(u,p){return u.isGM||u.id==="p"&&this.type==="character";},
   getResource(){return {value:this.ne};},getFlag(){return undefined;},
   async update(changes){for(const [k,v] of Object.entries(changes))if(k==="system.attributes.hp.temp")this.system.attributes.hp.temp=v;},
+  async deleteEmbeddedDocuments(_,ids){for(const id of ids){const i=this.items.get(id);if(i)await i.delete();}},
   async createEmbeddedDocuments(_,sources){
     return sources.map(data=>{
       const a=this, i={...structuredClone(data),id:"i"+(++serial),uuid:this.uuid+".Item.i"+serial,
@@ -124,4 +125,80 @@ test("GM grant only creates two items on selected actor, grants owner observer m
   assert.equal(game.macros.length,2);assert.equal(x.a.items.filter(i=>i.type==="action").length,2);
   assert.equal(x.ally.items.length,0);assert.ok(game.macros.every(m=>m.ownership.p===2&&m.ownership.default===0));
   assert.ok(game.macros.every(m=>m.command.includes("api.run(")));
+});
+test("guard completes even if PF2e's native TempHP update is delayed past effect creation",async()=>{
+  const x=setup();
+  const create=x.a.createEmbeddedDocuments.bind(x.a);
+  let deferred, grants=0;
+  x.a.createEmbeddedDocuments=async (type,sources)=>{
+    const old={...x.a.system.attributes.hp}, items=await create(type,sources);
+    if(sources.some(s=>s.flags?.world?.necroPilgrimReward)){
+      grants++;
+      deferred={...x.a.system.attributes.hp};
+      Object.assign(x.a.system.attributes.hp,old);
+    }
+    return items;
+  };
+  await x.req("vowGuard");
+  await x.emit(x.check(x.t,x.s,"failure"));
+  const fail=x.check(x.t,x.s,"failure");
+  await x.emit(fail);
+  assert.equal(grants,1);
+  assert.equal(x.a.system.attributes.hp.temp,0,"synthetic actor HP is temporarily stale");
+  assert.equal(x.st(),undefined,"the finished oath is removed despite stale HP");
+  assert.equal(x.messages.some(m=>m.content?.includes("Обет: ошибка")),false);
+  Object.assign(x.a.system.attributes.hp,deferred);
+  await x.event("updateActor",x.a);
+  await x.emit(fail);
+  assert.equal(grants,1);
+  assert.equal(x.a.system.attributes.hp.temp,8);
+});
+test("a previously completed but stuck vow is recovered without reapplying its blessing",async()=>{
+  const x=setup();await x.req("vowGuard");
+  const vow=vowEffect(x.a);
+  await vow.update({"flags.world.necroPilgrimVow":{...x.st(),progress:2},name:"Обет стойкости 2/2"});
+  await x.a.createEmbeddedDocuments("Item",[{name:"Обет стойкости — благословение",type:"effect",
+    system:{rules:[{key:"TempHP",value:8}]},flags:{world:{necroPilgrimReward:{combat:x.c.id,token:x.s.uuid}}}}]);
+  assert.equal(activeVow(x.a),null,"a completed vow no longer blocks abilities");
+  await x.event("canvasReady");
+  assert.equal(x.st(),undefined);assert.equal(x.a.system.attributes.hp.temp,8);
+  assert.equal(x.a.items.filter(i=>i.getFlag("world","necroPilgrimReward")).length,1);
+  assert.equal(x.a.ne,80);
+});
+test("a later larger blessing can replace the prior source without erasing its temporary HP",async()=>{
+  const x=setup();await x.req("vowGuard");
+  await x.emit(x.check(x.t,x.s,"failure"));await x.emit(x.check(x.t,x.s,"failure"));
+  assert.equal(x.a.system.attributes.hp.temp,8);
+  globalThis.Roll=class {async evaluate(){this.total=11;return this;}};
+  await x.req("vowGuard");
+  await x.emit(x.check(x.t,x.s,"failure"));await x.emit(x.check(x.t,x.s,"failure"));
+  await x.event("updateActor",x.a);
+  assert.equal(x.a.system.attributes.hp.temp,11);
+  assert.equal(x.a.items.filter(i=>i.getFlag("world","necroPilgrimReward")).length,1);
+  x.c.started=false;await x.event("updateCombat",x.c);
+  assert.equal(x.a.system.attributes.hp.temp,0);
+});
+test("a delayed second blessing is not removed while the actor still reports the previous source",async()=>{
+  const x=setup();await x.req("vowGuard");
+  await x.emit(x.check(x.t,x.s,"failure"));await x.emit(x.check(x.t,x.s,"failure"));
+  globalThis.Roll=class {async evaluate(){this.total=11;return this;}};
+  const create=x.a.createEmbeddedDocuments.bind(x.a);
+  let deferred;
+  x.a.createEmbeddedDocuments=async (type,sources)=>{
+    const old={...x.a.system.attributes.hp}, items=await create(type,sources);
+    if(sources.some(s=>s.flags?.world?.necroPilgrimReward)){
+      deferred={...x.a.system.attributes.hp};
+      Object.assign(x.a.system.attributes.hp,old);
+    }
+    return items;
+  };
+  await x.req("vowGuard");
+  await x.emit(x.check(x.t,x.s,"failure"));await x.emit(x.check(x.t,x.s,"failure"));
+  await x.event("updateActor",x.a);
+  assert.equal(x.a.items.filter(i=>i.getFlag("world","necroPilgrimReward")).length,2,"new grant must survive stale old source");
+  assert.equal(x.a.system.attributes.hp.temp,8);
+  Object.assign(x.a.system.attributes.hp,deferred);
+  await x.event("updateActor",x.a);
+  assert.equal(x.a.system.attributes.hp.temp,11);
+  assert.equal(x.a.items.filter(i=>i.getFlag("world","necroPilgrimReward")).length,1);
 });
