@@ -54,6 +54,6 @@ test("modified commands not overwritten; failed partial migration rolls back",as
   assert.equal(a.command,entries[0].command);
 });
 test("all player actions are exported as module code",()=>{
-  assert.deepEqual(Object.keys(actions).sort(),["feed","power","harvest","seal","kiss","ghost","flesh","ward","mind"].sort());
+  assert.deepEqual(Object.keys(actions).sort(),["feed","power","harvest","seal","kiss","ghost","flesh","ward","mind","vowAttack","vowGuard"].sort());
   assert.ok(Object.values(actions).every(fn=>typeof fn==="function"));
 });

@@ -1,7 +1,8 @@
 import {gmRecipients,privateRoll} from "./privacy.mjs";
+import {activeVow,startVows} from "./vows.mjs";
 
 export async function startCore() {
-// Некроэнергия v14.2 — World Script / Ready
+// Некроэнергия v14.3 — Module / Ready
 const NE="necro-energy", LE="life-energy";
 const GAIN=20, COST=20, RANGE=30, HARVEST_LOSS=20;
 const NE_MIN=-100, NE_MAX=100, ALLOW_DEBT=false;
@@ -305,7 +306,8 @@ async function bondCorrectedRoll(x){
         throw Error("Нет доступа к исходным термам броска.");
     const plus=new terms.OperatorTerm({operator:"+"});
     const number=new terms.NumericTerm({number:x.delta,options:{flavor:BOND}});
-    await plus.evaluate(); await number.evaluate();
+    if(!plus.toJSON().evaluated) await plus.evaluate();
+    if(!number.toJSON().evaluated) await number.evaluate();
     data.terms.push(plus.toJSON(),number.toJSON());
     data.formula=x.r.formula+" + "+x.delta;
     data.total=x.total+x.delta;
@@ -398,6 +400,7 @@ async function life(t){
     if(spent(t)&&a.getResource(LE)?.value>0) await a.updateResource(LE,0);
 }
 async function drain(t,a,brain=false,reward=GAIN,consumeFull=false){
+    if(activeVow(a)) return 0; // Do not consume the shared life energy while an oath is active.
     const e=energy(a), gain=e?Math.max(0,Math.min(reward,e.max-e.value)):0;
     if(spent(t)||!e||(!gain&&!consumeFull)) return 0;
     await life(t);
@@ -865,6 +868,7 @@ on("createChatMessage",(msg,_,userId)=>{
 
         // ВАМПИР: КРОВАВЫЙ ПОЦЕЛУЙ
         }else if(kind==="kiss"){
+            if(activeVow(a)) return tell("Кровавый поцелуй недоступен во время обета.");
             const item=ability(a,KISS), map=req.map, willing=req.willing===true;
             if(!item||src?.documentName!=="Token"||dead(a)||!blood(v)) return tell(KISS+": нужна живая цель с кровью и способность.");
             const err=rangeError(s,t,KISS_RANGE);
@@ -903,7 +907,7 @@ on("createChatMessage",(msg,_,userId)=>{
                 }
                 if(d===3){
                     const h=await new Roll("1d6").evaluate(), old=a.system.attributes.hp.temp??0;
-                    await a.update({"system.attributes.hp.temp":Math.max(old,h.total)});
+                    if(h.total>old) await a.update({"system.attributes.hp.temp":h.total,"system.attributes.hp.-=tempSource":null,"system.attributes.hp.-=tempsource":null});
                     await show(h,a,KISS+" — временные ОЗ");
                     result+="Временные ОЗ: "+Math.max(old,h.total)+".";
                 }
@@ -993,4 +997,5 @@ on("createChatMessage",(msg,_,userId)=>{
     });
 });
 
+startVows({on,enqueue,active,energy,setEnergy,canSpend,dead,damageRoll,damage,show});
 }

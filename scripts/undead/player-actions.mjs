@@ -1,3 +1,4 @@
+import {activeVow,activateVow} from "./vows.mjs";
 export async function feed(actor) {
 // Поглощение мозга — Script / PF2e Toolbelt
 const a = (typeof actor !== "undefined" ? actor : null)
@@ -131,6 +132,7 @@ export async function kiss(actor) {
 const a=(typeof actor!=="undefined"?actor:null)
     ?? canvas.tokens.controlled[0]?.actor ?? game.user.character;
 if(!a?.isOwner||!a.getResource?.("necro-energy")) return ui.notifications.warn("Выбери вампира.");
+if(activeVow(a)) return ui.notifications.warn("Кровавый поцелуй недоступен во время обета.");
 const tokens=canvas.tokens.placeables.filter(t=>t.actor?.uuid===a.uuid);
 const s=canvas.tokens.controlled.find(t=>t.actor?.uuid===a.uuid)??(tokens.length===1?tokens[0]:null);
 const targets=[...game.user.targets],t=targets[0],gm=game.users.activeGM;
@@ -274,4 +276,6 @@ async function activate(KIND, NAME) {
     });
 }
 
-export const actions=Object.freeze({feed,power,harvest,seal,kiss,ghost,flesh,ward,mind});
+export const vowAttack=a=>activateVow("vowAttack",a);
+export const vowGuard=a=>activateVow("vowGuard",a);
+export const actions=Object.freeze({feed,power,harvest,seal,kiss,ghost,flesh,ward,mind,vowAttack,vowGuard});

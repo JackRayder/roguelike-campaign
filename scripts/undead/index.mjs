@@ -2,6 +2,7 @@ import {ID} from "../core/services.mjs";
 import {startCore} from "./core.mjs";
 import {startBook} from "./book.mjs";
 import {actions} from "./player-actions.mjs";
+import {installVows} from "./vows.mjs";
 import {ENABLED,openMigration,macroCommand} from "./migration.mjs";
 let started=false,starting=null;
 const enabled=()=>game.settings.get(ID,ENABLED);
@@ -47,6 +48,10 @@ export const undead=Object.freeze({
     if(!ready())return;
     if(!Object.hasOwn(actions,kind))return ui.notifications.warn("Неизвестная способность: "+kind);
     return actions[kind](actorHint);
+  },
+  async installVows(actorHint){
+    if(!ready())return;
+    return installVows(actorHint);
   },
   async openBook(actorHint){
     if(!ready())return;

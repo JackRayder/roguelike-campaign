@@ -33,3 +33,10 @@ Manifest URL для Foundry Setup → Add-on Modules → Install Module:
 Инструкция по игре: README_RU.md.
 
 Не добавляйте в публичный GitHub данные своего мира (персонажей, сохранения, приватный сюжет, события, пароли/токены). Код механик, стандартные изображения и документация в этом репозитории публичны.
+
+
+### Pilgrim's vows (v2.3.0)
+
+With undead integration enabled, select only the vampire rogue's token as GM and run
+`await game.modules.get("flesh-massacre")?.api?.undead?.installVows();`
+to grant two one-action abilities and reusable player macros. The character spends 20 necroenergy per vow; only one vow at a time, lasting the activation round and the next two rounds. Feeding is blocked during the vow. A visible effect tracks progress. Attack vow: two successful, targeted Sneak Attack damage rolls, 2d6 spirit damage on the second (doubled on a critical hit); this bonus is applied separately by the module. Defense vow: two hostile missed/critically missed attacks, temporary HP equal to 2d6 + level through PF2e TempHP, expiring at combat end. Roll damage from each attack card immediately, not out of order. See the Russian guide for details and limitations.

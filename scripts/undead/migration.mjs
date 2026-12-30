@@ -127,14 +127,14 @@ export async function openMigration(){
     const modified=plan.entries.some(e=>e.modified);
     const unknown=plan.unknown.map(e=>esc(e.name)).join(", ");
     const content="<p>Переносит логику в модуль, сохраняя ID, иконки, права и флаги макросов. Создаёт приватный резерв команд в журнале. Персонажей и предметы не заменяет.</p>"+
-      "<p>Основные версии: Некроэнергия v14.2 и Некрономикон v7. Распознано макросов: "+plan.entries.length+".</p>"+
+      "<p>Основные версии: Некроэнергия v14.3 и Некрономикон v7. Распознано макросов: "+plan.entries.length+".</p>"+
       (items?"<ul style='max-height:240px;overflow:auto'>"+items+"</ul>":"<p>Совместимые макросы в мире не найдены; новые макросы автоматически не выдаются.</p>")+
       (unknown?"<p><b>Перенос заблокирован:</b> "+unknown+". Необходимо проверить исходный код.</p>":"")+
       (modified?"<p><b>Внимание:</b> изменённые версии будут заменены сохранёнными версиями модуля. Сравните с вашим актуальным кодом перед подтверждением.</p>":"")+
       "<p>После переноса обязательно перезагрузите мир у GM и у всех игроков. Не проводите бой до перезагрузки.</p>";
     const choice=await Dialog.wait({window:{title:"Интеграция скриптов нежити"},content,buttons:[{action:"migrate",label:modified?"Заменить с резервной копией":"Перенести и включить",disabled:!!unknown},{action:"cancel",label:"Отмена",default:true}],rejectClose:false});
     if(choice!=="migrate")return;
-    if(modified&&!globalThis.confirm("Подтверждаете замену изменённых команд версиями v14.2/v7? Ваши оригиналы сохранятся в приватном журнале."))return;
+    if(modified&&!globalThis.confirm("Подтверждаете замену изменённых команд версиями v14.3/v7? Ваши оригиналы сохранятся в приватном журнале."))return;
     await migrate(plan,modified);ui.notifications.info("Перенос завершён. Перезагрузите мир и попросите всех игроков переподключиться.",{permanent:true});
   }catch(e){console.error(ID,e);ui.notifications.error("Интеграция нежити: "+e.message);}
 }
