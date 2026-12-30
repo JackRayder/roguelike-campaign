@@ -51,7 +51,7 @@ test("GM auto sync creates six manual playlists, never plays or duplicates, pres
   const f = fixture();
   f.playlists.push(f.doc({name:"Рогалик — Персонажи", sounds:[]}));
   const [first, second] = await Promise.all([syncMusicLibrary(), syncMusicLibrary()]);
-  assert.deepEqual(first, {playlists:6, tracks:1});
+  assert.deepEqual(first, {playlists:6, tracks:catalog.tracks.length});
   assert.deepEqual(second, {playlists:0, tracks:0});
   assert.equal(f.playlists.length, 7);
   const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
@@ -85,4 +85,25 @@ test("playback is explicit, transition preserves user audio and environment", as
   assert.equal(a.playing,true); assert.equal(other.playing,false);
   assert.equal(ambient.playing,true); assert.equal(custom.playing,true);
   await assert.rejects(music.play("unknown"),/Неизвестный музыкальный трек/);
+});
+
+test("existing worlds receive the newly approved vampire theme without duplicates or changed user settings", async () => {
+  const f = fixture();
+  const vampire = catalog.tracks.find(t => t.id === "vampire-magus-theme");
+  assert.ok(vampire);
+  assert.equal(vampire.category, "characters");
+  assert.equal(vampire.path, "audio/characters/vampire-magus-waltz-of-crimson-twilight-empty-halls.mp3");
+  const previous = {...catalog, tracks: catalog.tracks.filter(t => t.id !== vampire.id)};
+  await syncMusicLibrary(previous);
+  const p = f.playlists.find(p => p.getFlag(ID,"musicCategory")==="characters");
+  p.sounds[0].volume = 0.3;
+  const result = await music.sync();
+  assert.deepEqual(result, {playlists:0,tracks:1});
+  assert.equal(p.sounds[0].volume, 0.3);
+  assert.deepEqual(await music.sync(), {playlists:0,tracks:0});
+  const sound = p.sounds.find(s => s.getFlag(ID,"musicTrackId")===vampire.id);
+  assert.equal(sound.path, "modules/" + ID + "/" + vampire.path);
+  assert.equal(sound.playing, false);
+  await music.play(vampire.id);
+  assert.equal(sound.playing, true);
 });

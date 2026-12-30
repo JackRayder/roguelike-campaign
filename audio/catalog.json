@@ -19,6 +19,17 @@
       "duration": 120,
       "volume": 0.8,
       "repeat": false
+    },
+    {
+      "id": "vampire-magus-theme",
+      "category": "characters",
+      "title": "Вампирша-магус — Вальс алых сумерек",
+      "description": "Готический викторианский вальс с эхом одиноких шагов в пустых холлах и холодным эмбиентом (версия Empty Halls).",
+      "path": "audio/characters/vampire-magus-waltz-of-crimson-twilight-empty-halls.mp3",
+      "sha256": "eae58cf7db9ca483b59b9dcedece2f772e5ae94ad7b0e60cb22bb8245d96eb61",
+      "duration": 120,
+      "volume": 0.8,
+      "repeat": false
     }
   ]
 }
